@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Bot de Lembretes — Peppe Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --bg-secondary: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-sec: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 4px 20px rgba(0,0,0,.1);
+      --shadow-lg: 0 10px 30px rgba(0,0,0,.15);
+      --radius: 12px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body.dark {
+      --bg: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+      --bg-secondary: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --text-sec: #94a3b8;
+      --accent: #818cf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: var(--bg-secondary);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--card);
+      box-shadow: var(--shadow-lg);
+      padding: 20px;
+      margin-bottom: 24px;
+      border-radius: var(--radius);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    h1 { 
+      margin: 0; 
+      font-size: 24px; 
+      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      padding: 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+      transition: var(--transition);
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .stat-number {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    main { 
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) 2fr;
+      gap: 24px; 
+    }
+
+    @media (max-width: 768px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .header-controls {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      padding: 24px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-lg);
+    }
+
+    .card h3 {
+      margin-bottom: 20px;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    button {
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 500;
+      font-size: 14px;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    button:hover { 
+      background: var(--accent-hover); 
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--text-sec);
+    }
+
+    button.ghost:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #dc2626;
+    }
+
+    button.success {
+      background: var(--success);
+    }
+
+    button.success:hover {
+      background: #059669;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 500;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 2px solid #e2e8f0;
+      margin-bottom: 0;
+      font-family: inherit;
+      transition: var(--transition);
+      font-size: 14px;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
+    .priority-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .priority-option {
+      padding: 8px;
+      text-align: center;
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .priority-option.active {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--accent);
+    }
+
+    .priority-option.high { border-color: var(--danger); }
+    .priority-option.high.active { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+
+    .priority-option.medium { border-color: var(--warning); }
+    .priority-option.medium.active { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+
+    .priority-option.low { border-color: var(--success); }
+    .priority-option.low.active { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+
+    .search-filter-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .filter-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 8px 12px;
+      border: 1px solid var(--text-sec);
+      background: transparent;
+      color: var(--text-sec);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 12px;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 16px;
+    }
+
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 12px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th { 
+      cursor: pointer; 
+      background: #f1f5f9; 
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      transition: var(--transition);
+    }
+
+    th:hover {
+      background: #e2e8f0;
+    }
+
+    tr {
+      transition: var(--transition);
+    }
+
+    tr:hover {
+      background: rgba(99, 102, 241, 0.05);
+    }
+
+    tr.completed { 
+      opacity: 0.6;
+    }
+
+    tr.completed td {
+      text-decoration: line-through; 
+      color: var(--text-sec); 
+    }
+
+    .priority-badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .priority-high { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+    .priority-medium { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+    .priority-low { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+
+    .action-buttons {
+      display: flex;
+      gap: 4px;
+    }
+
+    .action-btn {
+      padding: 4px 8px;
+      font-size: 12px;
+      min-width: auto;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--card);
+      padding: 32px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-sec);
+    }
+
+    .empty-state img {
+      max-width: 200px;
+      opacity: 0.5;
+      margin-bottom: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--success);
+      color: white;
+      padding: 16px 24px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      transform: translateX(400px);
+      transition: var(--transition);
+      z-index: 3000;
+    }
+
+    .toast.show {
+      transform: translateX(0);
+    }
+
+    .recurring-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .recurring-option {
+      padding: 8px 12px;
+      text-align: center;
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .recurring-option.active {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🤖 Bot de Lembretes — Peppe Pro</h1>
+      <div class="header-controls">
+        <button id="temaBtn" class="ghost">🌙 Tema</button>
+        <button id="notifToggle" class="ghost">🔕 Notificações: Desativadas</button>
+        <select id="exportSelect">
+          <option value="json">JSON</option>
+          <option value="csv">CSV</option>
+          <option value="excel">Excel</option>
+          <option value="pdf">PDF</option>
+        </select>
+        <button id="exportBtn">⬇ Exportar</button>
+        <button id="importBtn" class="ghost">⬆ Importar</button>
+      </div>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-number" id="totalReminders">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="activeReminders">0</div>
+        <div class="stat-label">Ativos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="completedReminders">0</div>
+        <div class="stat-label">Concluídos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="overdueReminders">0</div>
+        <div class="stat-label">Atrasados</div>
+      </div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <main>
+      <div class="card">
+        <h3>📝 Novo Lembrete</h3>
+        <div class="form-group">
+          <label for="titulo">Título *</label>
+          <input id="titulo" placeholder="Digite o título do lembrete">
+        </div>
+
+        <div class="form-group">
+          <label for="data">Data e Hora *</label>
+          <input id="data" type="datetime-local">
+        </div>
+
+        <div class="form-group">
+          <label for="observacoes">Descrição</label>
+          <textarea id="observacoes" placeholder="Adicione detalhes sobre o lembrete"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Prioridade</label>
+          <div class="priority-selector">
+            <div class="priority-option low" data-priority="low">🟢 Baixa</div>
+            <div class="priority-option medium active" data-priority="medium">🟡 Média</div>
+            <div class="priority-option high" data-priority="high">🔴 Alta</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Repetição</label>
+          <div class="recurring-options">
+            <div class="recurring-option active" data-recurring="none">Única</div>
+            <div class="recurring-option" data-recurring="daily">Diária</div>
+            <div class="recurring-option" data-recurring="weekly">Semanal</div>
+            <div class="recurring-option" data-recurring="monthly">Mensal</div>
+          </div>
+        </div>
+
+        <div class="checkbox-group">
+          <input type="checkbox" id="somAtivo">
+          <label for="somAtivo">🔊 Reproduzir som</label>
+        </div>
+
+        <div class="form-group">
+          <label for="vozSelect">Voz para narração</label>
+          <select id="vozSelect">
+            <option value="feminina">👩 Feminina</option>
+            <option value="masculina">👨 Masculina</option>
+          </select>
+        </div>
+
+        <button id="addBtn">➕ Adicionar Lembrete</button>
+      </div>
+
+      <div class="card">
+        <h3>📋 Lista de Lembretes</h3>
+        
+        <div class="search-filter-bar">
+          <input class="search-input" id="searchInput" placeholder="🔍 Buscar lembretes...">
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">Todos</button>
+            <button class="filter-btn" data-filter="active">Ativos</button>
+            <button class="filter-btn" data-filter="completed">Concluídos</button>
+            <button class="filter-btn" data-filter="overdue">Atrasados</button>
+          </div>
+        </div>
+
+        <div id="remindersContainer">
+          <table id="tabela">
+            <thead>
+              <tr>
+                <th data-col="titulo">📝 Título</th>
+                <th data-col="data">📅 Data</th>
+                <th data-col="priority">⚡ Prioridade</th>
+                <th data-col="status">✅ Status</th>
+                <th>🔧 Ações</th>
+              </tr>
+            </thead>
+            <tbody id="lista"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" style="display: none;">
+            <div style="font-size: 64px; margin-bottom: 16px;">📝</div>
+            <h3>Nenhum lembrete encontrado</h3>
+            <p>Crie seu primeiro lembrete para começar!</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="notificationToast" class="modal">
+    <div class="modal-content">
+      <h3 id="notificationTitle">🔔 Lembrete</h3>
+      <p id="notificationDesc"></p>
+      <div style="margin-top: 20px; display: flex; gap: 12px; justify-content: center;">
+        <button id="snoozeBtn">⏰ Adiar 10min</button>
+        <button id="stopSoundBtn" class="danger">🛑 Parar</button>
+        <button id="completeBtn" class="success">✅ Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="importFile" accept=".json" style="display: none;">
+
+  <audio id="alarmSound" loop>
+    <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
+  </audio>
+
+<script>
+let lembretes = JSON.parse(localStorage.getItem('lembretes')) || [];
+let notifAtivas = JSON.parse(localStorage.getItem('notifAtivas')) || false;
+let playingAudio = null;
+let sortDir = 1;
+let selectedVoice = null;
+let currentFilter = 'all';
+let currentSearch = '';
+let selectedPriority = 'medium';
+let selectedRecurring = 'none';
+let currentReminder = null;
+
+/* Configurações de voz */
+function loadVoices() {
+  const voices = window.speechSynthesis.getVoices();
+  const fem = voices.find(v => /female|feminina|woman/i.test(v.name)) || 
+             voices.find(v => v.name.includes('pt-BR') && /female/i.test(v.name)) ||
+             voices[0];
+  const masc = voices.find(v => /male|masculina|man/i.test(v.name)) || 
+              voices.find(v => v.name.includes('pt-BR') && /male/i.test(v.name)) ||
+              voices[1] || voices[0];
+  
+  const select = document.getElementById("vozSelect");
+  select.onchange = () => {
+    selectedVoice = (select.value === "feminina") ? fem : masc;
+  };
+  selectedVoice = fem;
+}
+
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  if (selectedVoice) utter.voice = selectedVoice;
+  utter.rate = 0.9;
+  utter.pitch = 1.0;
+  window.speechSynthesis.speak(utter);
+}
+
+/* Utilitários */
+function formatDateTimeBR(iso) {
+  return new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit", 
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function isOverdue(dateStr) {
+  return new Date(dateStr) < new Date();
+}
+
+function showToast(message, type = 'success') {
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  
+  setTimeout(() => toast.classList.add('show'), 100);
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => document.body.removeChild(toast), 300);
+  }, 3000);
+}
+
+function saveToLocalStorage() {
+  localStorage.setItem('lembretes', JSON.stringify(lembretes));
+  localStorage.setItem('notifAtivas', JSON.stringify(notifAtivas));
+}
+
+function updateStats() {
+  const total = lembretes.length;
+  const completed = lembretes.filter(l => l.concluido).length;
+  const active = total - completed;
+  const overdue = lembretes.filter(l => !l.concluido && isOverdue(l.data)).length;
+  
+  document.getElementById('totalReminders').textContent = total;
+  document.getElementById('activeReminders').textContent = active;
+  document.getElementById('completedReminders').textContent = completed;
+  document.getElementById('overdueReminders').textContent = overdue;
+  
+  // Atualizar barra de progresso
+  const progress = total > 0 ? (completed / total) * 100 : 0;
+  document.getElementById('progressFill').style.width = progress + '%';
+}
+
+function filterReminders() {
+  let filtered = [...lembretes];
+  
+  // Filtro por busca
+  if (currentSearch) {
+    const search = currentSearch.toLowerCase();
+    filtered = filtered.filter(l => 
+      l.titulo.toLowerCase().includes(search) ||
+      (l.obs && l.obs.toLowerCase().includes(search))
+    );
+  }
+  
+  // Filtro por status
+  switch (currentFilter) {
+    case 'active':
+      filtered = filtered.filter(l => !l.concluido);
+      break;
+    case 'completed':
+      filtered = filtered.filter(l => l.concluido);
+      break;
+    case 'overdue':
+      filtered = filtered.filter(l => !l.concluido && isOverdue(l.data));
+      break;
+  }
+  
+  return filtered;
+}
+
+function render() {
+  const lista = document.getElementById("lista");
+  const emptyState = document.getElementById("emptyState");
+  const filtered = filterReminders();
+  
+  lista.innerHTML = "";
+  
+  if (filtered.length === 0) {
+    emptyState.style.display = "block";
+    document.getElementById("tabela").style.display = "none";
+    return;
+  }
+  
+  emptyState.style.display = "none";
+  document.getElementById("tabela").style.display = "table";
+  
+  filtered.forEach(l => {
+    const tr = document.createElement("tr");
+    if (l.concluido) tr.classList.add("completed");
+    
+    const statusText = l.concluido ? "Concluído" : 
+                      isOverdue(l.data) ? "Atrasado" : "Ativo";
+    
+    const priorityBadge = `<span class="priority-badge priority-${l.priority || 'medium'}">${
+      l.priority === 'high' ? '🔴 Alta' : 
+      l.priority === 'low' ? '🟢 Baixa' : '🟡 Média'
+    }</span>`;
+    
+    tr.innerHTML = `
+      <td>
+        <strong>${l.titulo}</strong>
+        ${l.obs ? `<br><small style="color: var(--text-sec)">${l.obs}</small>` : ''}
+        ${l.recurring !== 'none' ? `<br><small>🔄 ${getRecurringText(l.recurring)}</small>` : ''}
+      </td>
+      <td>${formatDateTimeBR(l.data)}</td>
+      <td>${priorityBadge}</td>
+      <td>${statusText}</td>
+      <td>
+        <div class="action-buttons">
+          <button class="action-btn ${l.concluido ? 'ghost' : 'success'}" onclick="toggleConcluir(${l.id})">
+            ${l.concluido ? '↶ Reativar' : '✅ Concluir'}
+          </button>
+          <button class="action-btn ghost" onclick="editarLembrete(${l.id})">✏️ Editar</button>
+          <button class="action-btn danger" onclick="deletarLembrete(${l.id})">🗑️ Excluir</button>
+        </div>
+      </td>
+    `;
+    
+    lista.appendChild(tr);
+  });
+  
+  updateStats();
+}
+
+function getRecurringText(recurring) {
+  switch(recurring) {
+    case 'daily': return 'Diária';
+    case 'weekly': return 'Semanal';
+    case 'monthly': return 'Mensal';
+    default: return 'Única';
+  }
+}
+
+/* CRUD Operações */
+function toggleConcluir(id) {
+  const l = lembretes.find(x => x.id === id);
+  if (!l) return;
+  
+  l.concluido = !l.concluido;
+  
+  if (l.concluido) {
+    showToast(`Lembrete "${l.titulo}" foi concluído! 🎉`);
+    
+    // Se for recorrente, criar próxima ocorrência
+    if (l.recurring !== 'none' && l.recurring) {
+      createRecurringReminder(l);
+    }
+  } else {
+    l.notificado = false;
+    showToast(`Lembrete "${l.titulo}" foi reativado! 🔄`);
+  }
+  
+  saveToLocalStorage();
+  render();
+}
+
+function createRecurringReminder(originalReminder) {
+  const nextDate = new Date(originalReminder.data);
+  
+  switch(originalReminder.recurring) {
+    case 'daily':
+      nextDate.setDate(nextDate.getDate() + 1);
+      break;
+    case 'weekly':
+      nextDate.setDate(nextDate.getDate() + 7);
+      break;
+    case 'monthly':
+      nextDate.setMonth(nextDate.getMonth() + 1);
+      break;
+  }
+  
+  // Só criar se a data futura for maior que agora
+  if (nextDate > new Date()) {
+    const novoLembrete = {
+      ...originalReminder,
+      id: Date.now(),
+      data: nextDate.toISOString().slice(0, 16),
+      concluido: false,
+      notificado: false
+    };
+    
+    lembretes.push(novoLembrete);
+    showToast(`Próximo lembrete recorrente criado para ${formatDateTimeBR(novoLembrete.data)}! 📅`);
+  }
+}
+
+function editarLembrete(id) {
+  const l = lembretes.find(x => x.id === id);
+  if (!l) return;
+  
+  // Preencher formulário com dados existentes
+  document.getElementById('titulo').value = l.titulo;
+  document.getElementById('data').value = l.data;
+  document.getElementById('observacoes').value = l.obs || '';
+  document.getElementById('somAtivo').checked = l.som || false;
+  
+  // Definir prioridade
+  document.querySelectorAll('.priority-option').forEach(opt => {
+    opt.classList.remove('active');
+    if (opt.dataset.priority === (l.priority || 'medium')) {
+      opt.classList.add('active');
+      selectedPriority = l.priority || 'medium';
+    }
+  });
+  
+  // Definir recorrência
+  document.querySelectorAll('.recurring-option').forEach(opt => {
+    opt.classList.remove('active');
+    if (opt.dataset.recurring === (l.recurring || 'none')) {
+      opt.classList.add('active');
+      selectedRecurring = l.recurring || 'none';
+    }
+  });
+  
+  // Remover lembrete original
+  lembretes = lembretes.filter(x => x.id !== id);
+  
+  // Alterar texto do botão
+  const addBtn = document.getElementById('addBtn');
+  addBtn.textContent = '💾 Salvar Alterações';
+  addBtn.style.background = 'var(--warning)';
+  
+  showToast(`Editando: "${l.titulo}" 📝`, 'info');
+  saveToLocalStorage();
+  render();
+}
+
+function deletarLembrete(id) {
+  const l = lembretes.find(x => x.id === id);
+  if (!l) return;
+  
+  if (confirm(`Tem certeza que deseja excluir o lembrete "${l.titulo}"?`)) {
+    lembretes = lembretes.filter(x => x.id !== id);
+    showToast(`Lembrete "${l.titulo}" foi excluído! 🗑️`);
+    saveToLocalStorage();
+    render();
+  }
+}
+
+function resetForm() {
+  document.getElementById('titulo').value = '';
+  document.getElementById('data').value = '';
+  document.getElementById('observacoes').value = '';
+  document.getElementById('somAtivo').checked = false;
+  
+  // Reset prioridade para média
+  document.querySelectorAll('.priority-option').forEach(opt => {
+    opt.classList.remove('active');
+    if (opt.dataset.priority === 'medium') {
+      opt.classList.add('active');
+      selectedPriority = 'medium';
+    }
+  });
+  
+  // Reset recorrência para única
+  document.querySelectorAll('.recurring-option').forEach(opt => {
+    opt.classList.remove('active');
+    if (opt.dataset.recurring === 'none') {
+      opt.classList.add('active');
+      selectedRecurring = 'none';
+    }
+  });
+  
+  // Resetar botão
+  const addBtn = document.getElementById('addBtn');
+  addBtn.textContent = '➕ Adicionar Lembrete';
+  addBtn.style.background = 'var(--accent)';
+}
+
+/* Event Listeners para formulário */
+document.getElementById("addBtn").onclick = () => {
+  const titulo = document.getElementById("titulo").value.trim();
+  const data = document.getElementById("data").value;
+  const obs = document.getElementById("observacoes").value.trim();
+  const som = document.getElementById("somAtivo").checked;
+  
+  if (!titulo || !data) {
+    showToast("Por favor, preencha título e data! ⚠️", 'error');
+    return;
+  }
+  
+  // Verificar se a data não é no passado (exceto para edição)
+  if (new Date(data) < new Date() && document.getElementById('addBtn').textContent.includes('Adicionar')) {
+    showToast("A data não pode ser no passado! 📅", 'error');
+    return;
+  }
+  
+  const novoLembrete = {
+    id: Date.now(),
+    titulo,
+    data,
+    obs,
+    concluido: false,
+    som,
+    notificado: false,
+    priority: selectedPriority,
+    recurring: selectedRecurring,
+    createdAt: new Date().toISOString()
+  };
+  
+  lembretes.push(novoLembrete);
+  lembretes.sort((a, b) => new Date(a.data) - new Date(b.data)); // Ordenar por data
+  
+  showToast(`Lembrete "${titulo}" criado com sucesso! ✅`);
+  resetForm();
+  saveToLocalStorage();
+  render();
+};
+
+/* Seletores de prioridade e recorrência */
+document.querySelectorAll('.priority-option').forEach(opt => {
+  opt.onclick = () => {
+    document.querySelectorAll('.priority-option').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    selectedPriority = opt.dataset.priority;
+  };
+});
+
+document.querySelectorAll('.recurring-option').forEach(opt => {
+  opt.onclick = () => {
+    document.querySelectorAll('.recurring-option').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    selectedRecurring = opt.dataset.recurring;
+  };
+});
+
+/* Filtros e busca */
+document.getElementById('searchInput').oninput = (e) => {
+  currentSearch = e.target.value;
+  render();
+};
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  };
+});
+
+/* Sistema de notificações */
+document.getElementById("notifToggle").onclick = () => {
+  notifAtivas = !notifAtivas;
+  const btn = document.getElementById("notifToggle");
+  btn.textContent = notifAtivas ? "🔔 Notificações: Ativadas" : "🔕 Notificações: Desativadas";
+  
+  if (notifAtivas && "Notification" in window) {
+    Notification.requestPermission();
+  }
+  
+  saveToLocalStorage();
+  showToast(`Notificações ${notifAtivas ? 'ativadas' : 'desativadas'}! ${notifAtivas ? '🔔' : '🔕'}`);
+};
+
+// Verificar lembretes a cada 30 segundos
+setInterval(() => {
+  if (!notifAtivas) return;
+  
+  const now = new Date();
+  lembretes.forEach(l => {
+    if (!l.concluido && !l.notificado && new Date(l.data) <= now) {
+      dispararAlarme(l);
+      l.notificado = true;
+      saveToLocalStorage();
+    }
+  });
+}, 30000);
+
+/* Sistema de alarmes aprimorado */
+function dispararAlarme(lembrete) {
+  currentReminder = lembrete;
+  
+  document.getElementById("notificationTitle").textContent = `🔔 ${lembrete.titulo}`;
+  document.getElementById("notificationDesc").textContent = lembrete.obs || "Sem descrição adicional";
+  document.getElementById("notificationToast").classList.add('show');
+  
+  // Som
+  if (lembrete.som) {
+    playingAudio = document.getElementById("alarmSound");
+    playingAudio.play().catch(e => console.log('Erro ao reproduzir som:', e));
+  }
+  
+  // Notificação do navegador
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification(`🔔 ${lembrete.titulo}`, {
+      body: lembrete.obs || "Lembrete ativo!",
+      icon: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJDMTMuMSAyIDE0IDIuOSAxNCA0VjVDMTcuMyA1LjcgMjAgOC4xIDIwIDExVjE3TDIyIDE5VjIwSDJWMTlMNCAxN1YxMUM0IDguMSA2LjcgNS43IDEwIDVWNEMxMCAyLjkgMTAuOSAyIDEyIDJaTTEyIDIzQzEwLjkgMjMgMTAgMjIuMSAxMCAyMUgxNEMxNCAyMi4xIDEzLjEgMjMgMTIgMjNaIiBmaWxsPSIjNjM2NkYxIi8+Cjwvc3ZnPgo="
+    });
+  }
+  
+  // Voz
+  const hora = new Date();
+  const textoVoz = `Agora são ${hora.getHours()} horas e ${hora.getMinutes()} minutos. 
+    Lembrete de prioridade ${lembrete.priority === 'high' ? 'alta' : lembrete.priority === 'low' ? 'baixa' : 'média'}: 
+    ${lembrete.titulo}. ${lembrete.obs || ""}`;
+  
+  setTimeout(() => speak(textoVoz), 500); // Pequeno delay para dar tempo ao modal abrir
+}
+
+// Controles do modal de notificação
+document.getElementById("stopSoundBtn").onclick = () => {
+  if (playingAudio) {
+    playingAudio.pause();
+    playingAudio.currentTime = 0;
+    playingAudio = null;
+  }
+  document.getElementById("notificationToast").classList.remove('show');
+  currentReminder = null;
+};
+
+document.getElementById("snoozeBtn").onclick = () => {
+  if (playingAudio) {
+    playingAudio.pause();
+    playingAudio.currentTime = 0;
+    playingAudio = null;
+  }
+  
+  document.getElementById("notificationToast").classList.remove('show');
+  
+  if (currentReminder) {
+    const novaData = new Date(Date.now() + 10 * 60000); // 10 minutos
+    currentReminder.data = novaData.toISOString().slice(0, 16);
+    currentReminder.notificado = false;
+    
+    showToast(`Lembrete adiado para ${formatDateTimeBR(currentReminder.data)} ⏰`);
+    saveToLocalStorage();
+    render();
+  }
+  
+  currentReminder = null;
+};
+
+document.getElementById("completeBtn").onclick = () => {
+  if (playingAudio) {
+    playingAudio.pause();
+    playingAudio.currentTime = 0;
+    playingAudio = null;
+  }
+  
+  document.getElementById("notificationToast").classList.remove('show');
+  
+  if (currentReminder) {
+    toggleConcluir(currentReminder.id);
+  }
+  
+  currentReminder = null;
+};
+
+/* Sistema de exportação e importação */
+function exportData(format) {
+  if (lembretes.length === 0) {
+    showToast("Nenhum lembrete para exportar! 📝", 'error');
+    return;
+  }
+  
+  const headers = ["Título", "Data", "Status", "Descrição", "Prioridade", "Recorrência", "Som"];
+  const rows = lembretes.map(l => [
+    l.titulo,
+    formatDateTimeBR(l.data),
+    l.concluido ? "Concluído" : "Ativo",
+    l.obs || "",
+    l.priority || "média",
+    getRecurringText(l.recurring || 'none'),
+    l.som ? "Sim" : "Não"
+  ]);
+  
+  const download = (blob, name) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  
+  const timestamp = new Date().toISOString().slice(0, 10);
+  
+  switch(format) {
+    case 'json':
+      const jsonData = JSON.stringify(lembretes, null, 2);
+      download(new Blob([jsonData], {type: "application/json"}), `lembretes_${timestamp}.json`);
+      break;
+      
+    case 'csv':
+      const csvContent = [
+        headers.join(';'),
+        ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
+      ].join('\n');
+      download(new Blob(['\ufeff' + csvContent], {type: "text/csv;charset=utf-8;"}), `lembretes_${timestamp}.csv`);
+      break;
+      
+    case 'excel':
+      // Formato Excel simples (TSV)
+      const excelContent = [
+        headers.join('\t'),
+        ...rows.map(row => row.join('\t'))
+      ].join('\n');
+      download(new Blob([excelContent], {type: "application/vnd.ms-excel"}), `lembretes_${timestamp}.xls`);
+      break;
+      
+    case 'pdf':
+      if (typeof window.jspdf === 'undefined') {
+        showToast("Erro: Biblioteca PDF não carregada! 📄", 'error');
+        return;
+      }
+      
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      
+      // Configurar fonte
+      doc.setFontSize(16);
+      doc.text(`Relatório de Lembretes - ${formatDateTimeBR(new Date().toISOString())}`, 20, 20);
+      
+      doc.setFontSize(10);
+      let y = 40;
+      const pageHeight = doc.internal.pageSize.height;
+      const lineHeight = 6;
+      
+      rows.forEach((row, index) => {
+        const texto = `${index + 1}. ${row[0]} | ${row[1]} | ${row[2]} | ${row[3]} | Prioridade: ${row[4]}`;
+        const splitText = doc.splitTextToSize(texto, 260);
+        
+        // Verificar se precisa de nova página
+        if (y + (splitText.length * lineHeight) > pageHeight - 30) {
+          doc.addPage();
+          y = 30;
+        }
+        
+        doc.text(splitText, 20, y);
+        y += splitText.length * lineHeight + 3;
+      });
+      
+      doc.save(`lembretes_${timestamp}.pdf`);
+      break;
+  }
+  
+  showToast(`Dados exportados em formato ${format.toUpperCase()}! 📤`);
+}
+
+document.getElementById("exportBtn").onclick = () => {
+  const format = document.getElementById("exportSelect").value;
+  exportData(format);
+};
+
+document.getElementById("importBtn").onclick = () => {
+  document.getElementById("importFile").click();
+};
+
+document.getElementById("importFile").onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  if (!file.type.includes('json')) {
+    showToast("Por favor, selecione um arquivo JSON válido! 📄", 'error');
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const importedData = JSON.parse(e.target.result);
+      
+      if (!Array.isArray(importedData)) {
+        throw new Error("Formato inválido");
+      }
+      
+      // Validar estrutura básica
+      const validItems = importedData.filter(item => 
+        item.titulo && item.data && typeof item.concluido === 'boolean'
+      );
+      
+      if (validItems.length === 0) {
+        throw new Error("Nenhum lembrete válido encontrado");
+      }
+      
+      // Mesclar com dados existentes (evitar duplicatas por título e data)
+      const existing = lembretes.map(l => `${l.titulo}-${l.data}`);
+      const newReminders = validItems.filter(item => 
+        !existing.includes(`${item.titulo}-${item.data}`)
+      );
+      
+      lembretes.push(...newReminders);
+      lembretes.sort((a, b) => new Date(a.data) - new Date(b.data));
+      
+      saveToLocalStorage();
+      render();
+      
+      showToast(`${newReminders.length} lembretes importados com sucesso! 📥`);
+      
+    } catch (error) {
+      showToast(`Erro ao importar arquivo: ${error.message} ❌`, 'error');
+    }
+  };
+  
+  reader.readAsText(file);
+  e.target.value = ''; // Limpar input
+};
+
+/* Ordenação da tabela */
+document.querySelectorAll("th[data-col]").forEach(th => {
+  th.onclick = () => {
+    const col = th.dataset.col;
+    sortDir *= -1;
+    
+    lembretes.sort((a, b) => {
+      let aVal, bVal;
+      
+      switch(col) {
+        case "titulo":
+          return a.titulo.localeCompare(b.titulo) * sortDir;
+        case "data":
+          return (new Date(a.data) - new Date(b.data)) * sortDir;
+        case "priority":
+          const priorityOrder = { high: 3, medium: 2, low: 1 };
+          aVal = priorityOrder[a.priority || 'medium'];
+          bVal = priorityOrder[b.priority || 'medium'];
+          return (aVal - bVal) * sortDir;
+        case "status":
+          aVal = a.concluido ? 1 : (isOverdue(a.data) ? 2 : 0);
+          bVal = b.concluido ? 1 : (isOverdue(b.data) ? 2 : 0);
+          return (aVal - bVal) * sortDir;
+      }
+    });
+    
+    // Atualizar indicador visual de ordenação
+    document.querySelectorAll("th[data-col]").forEach(header => {
+      header.style.background = "#f1f5f9";
+    });
+    th.style.background = "#e2e8f0";
+    
+    render();
+  };
+});
+
+/* Tema */
+document.getElementById("temaBtn").onclick = () => {
+  document.body.classList.toggle("dark");
+  const isDark = document.body.classList.contains("dark");
+  localStorage.setItem('darkTheme', JSON.stringify(isDark));
+  showToast(`Tema ${isDark ? 'escuro' : 'claro'} ativado! ${isDark ? '🌙' : '☀️'}`);
+};
+
+/* Inicialização */
+function init() {
+  // Carregar tema salvo
+  const savedTheme = JSON.parse(localStorage.getItem('darkTheme'));
+  if (savedTheme) {
+    document.body.classList.add("dark");
+  }
+  
+  // Configurar estado inicial das notificações
+  const btn = document.getElementById("notifToggle");
+  btn.textContent = notifAtivas ? "🔔 Notificações: Ativadas" : "🔕 Notificações: Desativadas";
+  
+  // Configurar data mínima como agora
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('data').min = now.toISOString().slice(0, 16);
+  
+  // Carregar vozes
+  loadVoices();
+  
+  // Primeira renderização
+  render();
+  
+  // Mostrar toast de boas-vindas
+  setTimeout(() => {
+    showToast("Bot de Lembretes carregado com sucesso! 🤖✨");
+  }, 500);
+}
+
+// Event listeners para vozes
+window.speechSynthesis.onvoiceschanged = loadVoices;
+
+// Inicializar quando o DOM estiver pronto
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
